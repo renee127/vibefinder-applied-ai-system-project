@@ -1,122 +1,87 @@
-# 🎵 Music Recommender Simulation
+```markdown
+# VibeFinder: Applied AI Music Recommender System
 
 ## Project Summary
 
-In this project you will build and explain a small music recommender system.
-
-Your goal is to:
-
-- Represent songs and a user "taste profile" as data
-- Design a scoring rule that turns that data into recommendations
-- Evaluate what your system gets right and wrong
-- Reflect on how this mirrors real world AI recommenders
-
-**TODO — Write a short summary in your own words.** Describe what this version
-of VibeFinder does and what makes its recommendations.
+VibeFinder extends the **Project 3: Music Recommender Simulation** baseline into a content-based music recommender and evaluation system. The original Module 3 project scored an 18-track CSV song catalog against user taste profiles using `favorite_genre`, `favorite_mood`, and `target_energy`, producing ranked recommendations with itemized explanations and an ASCII summary table. This version of VibeFinder builds on that foundation with five optional catalog/preference attributes (`popularity`, `release_decade`, `mood_tags`, `language`, and `instrumentalness`), a `weight_shift` sensitivity experiment, a reliability and evaluation harness (`src/evaluator.py`), and a Mermaid system architecture diagram (`diagrams/architecture.mmd`).
 
 ---
 
 ## How Real-World Music Recommenders Work
 
-**TODO — Add a brief explanation in your own words.** Explain that services
-such as Spotify or YouTube may use song features (for example genre, mood, or
-tempo), a listener's activity (such as plays, skips, likes, and history), and
-patterns across listeners. Distinguish those input data from a listener's
-preferences, then explain that a ranking step selects which songs or videos
-to show. Keep this general; this classroom project does not reproduce those
-services' systems.
+Streaming services such as Spotify or YouTube may draw on song or video features (such as genre, mood, or tempo), a listener's activity (such as plays, skips, likes, and listening history), and patterns across listeners. Those underlying input signals and activity logs are distinct from a listener's explicit or inferred preferences, and a ranking stage orders candidates to decide what to surface. This classroom project is a content-based simulation and does not reproduce real-world streaming systems.
 
 ---
 
-## How The System Works
+## Architecture Overview & How The System Works
 
-This project uses content-based filtering: it compares each song's catalog
-features with the user's stated preferences. Every profile uses
-`favorite_genre`, `favorite_mood`, and `target_energy`; users can also opt into
-preferences for popularity, release decade, mood tags, language, and
-instrumentalness.
+The system architecture is documented in `diagrams/architecture.mmd` and traces how user profiles and `data/songs.csv` move through validation, scoring/ranking, evaluation, and output reporting.
+
+```mermaid
+flowchart LR
+    A[User Preferences & Profiles] --> B[Input Validation & Guardrails]
+    B --> C[Recommender & Ranking Engine]
+    C --> D[Evaluation & Explanation Layer]
+    D --> E[Ranked Songs & CLI / Test Output]
+
+```
+
+This project uses content-based filtering: it compares each song's catalog features with the user's stated preferences. Every profile uses `favorite_genre`, `favorite_mood`, and `target_energy`; users can also opt into preferences for popularity, release decade, mood tags, language, and instrumentalness.
 
 The recommendation plan is:
 
 1. Load the song catalog from `data/songs.csv` and read the user's profile.
-2. Score every song independently. Add 2 points for an exact genre match and
-   1 point for an exact mood match. Add up to 1 energy point using
-   `max(0, 1 - abs(song energy - target energy))`.
-3. If an advanced preference is supplied, add up to one more point for its
-   similarity to each song: popularity and instrumentalness use distance,
-   release decade loses credit with decade distance, mood tags use overlap,
-   and language uses a case-insensitive exact match.
-4. Add the points and keep the feature contributions as an explanation. The
-   baseline maximum is 4; each enabled advanced preference adds 1 to the
-   maximum.
+2. Validate inputs and score every song independently. In default mode, add `2.0` points for an exact genre match and `1.0` point for an exact mood match. Add up to `1.0` energy point using `max(0.0, 1.0 - abs(song_energy - target_energy))`.
+3. If an advanced preference is supplied, add up to one more point for its similarity to each song: popularity and instrumentalness use distance, release decade loses credit with decade distance, mood tags use overlap, and language uses a case-insensitive exact match.
+4. Add the points and keep the feature contributions as an explanation. The baseline maximum is `4.0`; each enabled advanced preference adds `1.0` to the maximum.
 5. Sort songs by score, highest first, and return the first `k` recommendations.
 
-Genre and mood matches are exact after trimming surrounding whitespace and
-ignoring case; related genre and mood labels do not currently receive partial
-credit. Profiles without advanced preferences retain the original three-feature
-scoring. The new feature values and tags are illustrative classroom metadata,
-not verified facts about real recordings.
-The object-oriented `Recommender` methods use the same default scoring rules
-and explanations as the functional CLI helpers; the optional weight-shift
-experiment is available through the functional helpers.
+Genre, mood, mood tag, and language matches are evaluated after trimming surrounding whitespace and ignoring case; related genre and mood labels do not currently receive partial credit. Profiles without advanced preferences retain the original three-feature scoring, and the five extra attributes and mood tags are synthetic classroom metadata rather than verified facts about real recordings. The object-oriented `Recommender` methods use the same default scoring rules and explanations as the functional CLI helpers; the optional weight-shift experiment is available through the functional helpers.
 
-**Potential bias:** Genre can contribute twice as much as mood or a perfect
-energy match, so the ranking may favor a genre match over a song that better
-matches the user's mood or energy. Exact label matching can also miss related
-genres and moods, and the small catalog may underrepresent many musical styles.
-
-```mermaid
-flowchart LR
-    A[User preferences<br/>genre, mood, energy, optional advanced preferences] --> C
-    B[CSV song catalog] --> C[Score each song]
-    C --> D[Collect song and score]
-    D --> E[Sort by score, highest first]
-    E --> F[Return top K recommendations]
-```
+**Potential bias:** Genre can contribute twice as much as mood or a perfect energy match in default mode, so the ranking may favor a genre match over a track that better matches the user's mood or target energy. Exact label matching can also miss related genres and moods, enabling optional fields can raise maximum scores above the baseline `4.0`, and the small synthetic catalog may underrepresent many musical styles and listener perspectives.
 
 ---
 
-## Getting Started
+## Setup Instructions
 
-### Setup
-
-1. Create a virtual environment (optional but recommended):
-
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate      # Mac or Linux
-   .venv\Scripts\activate         # Windows
-
-2. Install dependencies
-
+1. Create and activate a virtual environment:
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate      # Mac or Linux
+# .venv\Scripts\activate         # Windows
+
 ```
+
+
+2. Install dependencies:
+```bash
+python3 -m pip install -r requirements.txt
+
+```
+
 
 3. Run the app:
-
 ```bash
-python -m src.main
+python3 -m src.main
+
 ```
 
-### Running Tests
 
-Run the starter tests with:
-
+4. Run the test suite:
 ```bash
-pytest
+python3 -m pytest
+
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+
 
 ---
 
-## Sample Recommendation Output
+## Sample Interactions
 
-The CLI uses a simple ASCII table with wrapped reason text, so no extra table
-library is needed.
+### 1. High-Energy Pop Profile (`pop` / `intense`, target energy `0.93`)
 
-```
+```text
 Loaded songs: 18
 
 Top recommendations for High-Energy Pop (pop / intense, target energy: 0.93):
@@ -143,14 +108,10 @@ Top recommendations for High-Energy Pop (pop / intense, target energy: 0.93):
 |      |                      |          | intense (+0.0/1); Energy is 0.15 from your target      |
 |      |                      |          | (+0.85/1)                                              |
 +------+----------------------+----------+--------------------------------------------------------+
+
 ```
 
-## System Evaluation: Adversarial Profiles
-
-These AI-suggested cases probe conflicting preferences, an energy target
-outside the expected 0.0–1.0 range, and case-/whitespace-insensitive label matching.
-
-**Conflicting profile: metal / melancholic / high energy**
+### 2. Conflicting Profile (`metal` / `melancholic`, target energy `0.96`)
 
 ```text
 Top recommendations for Conflicting: Metal / Melancholic / High Energy (metal / melancholic, target energy: 0.96):
@@ -169,19 +130,10 @@ Top recommendations for Conflicting: Metal / Melancholic / High Energy (metal / 
 
 5. Sunrise City - Score: 0.86/4
    Reasons: Genre does not match metal (+0.0/2); Mood does not match melancholic (+0.0/1); Energy is 0.14 from your target (+0.86/1)
+
 ```
 
-**Out-of-range energy target: country / serene / 2.0**
-
-```text
-Rejected profile Out-of-Range Energy Target: target_energy must be a finite number between 0.0 and 1.0; got 2.0
-```
-
-Previously, an out-of-range target gave all songs zero energy points. The
-scorer now rejects the invalid profile instead. Targets and song energy values
-of exactly 0.0 or 1.0 are valid.
-
-**Case-insensitive labels and exact energy: LoFi / CHILL / 0.40**
+### 3. Case-Insensitive Labels & Exact Energy (`LoFi` / `CHILL`, target energy `0.40`)
 
 ```text
 Top recommendations for Case-Insensitive Labels / Exact Energy (LoFi / CHILL, target energy: 0.40):
@@ -200,30 +152,36 @@ Top recommendations for Case-Insensitive Labels / Exact Energy (LoFi / CHILL, ta
 
 5. Coffee Shop Stories - Score: 0.97/4
    Reasons: Genre does not match LoFi (+0.0/2); Mood does not match CHILL (+0.0/1); Energy is 0.03 from your target (+0.97/1)
+
 ```
 
-Case-insensitive genre/mood matching works as expected, and the exact-energy
-song Focus Flow still ranks below the songs matching both categorical
-preferences.
+Case-insensitive genre/mood matching works as expected, and the exact-energy song Focus Flow still ranks below the songs matching both categorical preferences.
+
+### 4. Guardrail Rejection & Evaluation Suite Output
+
+```text
+Rejected profile Out-of-Range Energy Target: target_energy must be a finite number between 0.0 and 1.0; got 2.0
+
+```
+
+Previously, an out-of-range target gave all songs zero energy points. The scorer now rejects invalid energy targets with a `ValueError` instead, while targets and song energy values of `0.0` or `1.0` remain valid.
+
+```text
+Evaluation Summary: 5/5 passed
+----------------------------------------------------
+[PASS] High-Energy Pop: Top pick: Gym Hero (4.00)
+[PASS] Chill Lofi: Top pick: Midnight Coding (3.98)
+[PASS] Conflicting Profile: Top pick: Voltage Bloom (3.00)
+[PASS] Zero K Boundary: Returned 0 items cleanly
+[PASS] Invalid Out-of-Range Energy: Rejected as expected (ValueError: target_energy must be a finite number between 0.0 and 1.0; got 2.0)
+
+```
 
 ---
 
-## Experiments You Tried
+## Experiments: Weight Shift (`weight_shift=True`)
 
-### Weight shift: less genre, more energy
-
-To test sensitivity without changing the default results, `score_song` and
-`recommend_songs` accept `weight_shift=True`. The experiment halves the genre
-weight from 2 to 1 and doubles the energy weight from 1 to 2; mood remains 1.
-The maximum possible score stays 4, so scores remain comparable.
-
-For the High-Energy Pop profile, the baseline top three were Gym Hero (4.00),
-Sunrise City (2.89), and Storm Runner (1.98). Under the shifted weights,
-Storm Runner moves above Sunrise City because its intense mood matches and
-its energy is closer, while Sunrise City loses one point of genre weight.
-This demonstrates a different ranking, not necessarily a more accurate one:
-the catalog contains no user judgments or listening outcomes to measure
-accuracy.
+To test sensitivity without changing default results, `score_song` and `recommend_songs` accept `weight_shift=True`, which halves genre weight from `2` to `1` and doubles energy weight from `1` to `2` while keeping mood at `1` (maximum stays `4`). For High-Energy Pop, `Gym Hero` stays first (`4.00/4`), while `Storm Runner` (`2.96/4`) moves above `Sunrise City` (`2.78/4`) due to closer energy proximity and an intense mood match.
 
 ```text
 Weight-shift experiment for High-Energy Pop (genre 2 -> 1, energy 1 -> 2, mood stays 1):
@@ -242,106 +200,24 @@ Weight-shift experiment for High-Energy Pop (genre 2 -> 1, energy 1 -> 2, mood s
 
 5. Velvet Groove - Score: 1.70/4
    Reasons: Genre does not match pop (+0.0/1); Mood does not match intense (+0.0/1); Energy is 0.15 from your target (+1.70/2)
+
 ```
 
 ---
 
-## Limitations and Risks
+## Design Decisions, Limitations & Testing Summary
 
-The 18-song catalog and its advanced metadata are synthetic, so they cannot
-establish real-world recommendation quality. Each enabled advanced preference
-can contribute a full point, which may let a profile that supplies more
-preferences earn higher totals than a baseline profile. Popularity, decade,
-language, and instrumentalness are simple proxies and cannot represent a
-listener's full musical taste.
-
-You will go deeper on this in your model card.
+* Fail loudly on invalid inputs: Out-of-range or non-finite energy values raise `ValueError` instead of silently awarding zero energy points
+* Explainable scoring & weight-shift experiment: Itemized score breakdowns show exact point contributions, and `weight_shift=True` tests ranking sensitivity without changing default behavior
+* Limitations & maintainability trade-offs: The 18-song catalog and five extra attributes use synthetic classroom metadata rather than real listener ratings or verified audio analytics, optional preferences can raise score ceilings above `4.0`, and repeated validation/scoring blocks or duplicated weight assumptions across modules are targets for future refactoring
+* Testing results: All 46 unit tests pass via `python3 -m pytest` (covering boundaries, invalid inputs, ties, `k=0`, optional attributes, weight shifts, CSV loading, and API consistency), and all 5 cases in `src/evaluator.py` pass output and guardrail checks
 
 ---
 
-## Reflection
+## Reflection & Profile Results
 
-Read and complete `model_card.md`:
+Working across the recommender, guardrails, and evaluation checks reinforced that reliability comes from explicit contracts, repeatable tests, and honest boundaries around what rule-based scoring proves. Seeing rankings shift when weights change also showed how easily a simple heuristic can look convincing without capturing real listener taste. Full details on AI collaboration, accepted vs. revised suggestions, biases, and limitations are documented in [`model_card.md`](model_card.md).
 
-[**Model Card**](model_card.md)
+```
 
-**TODO — Add your own 1–2 paragraph reflection here, or complete the
-Personal Reflection section in `model_card.md`.** Include:
-
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
-- your biggest learning moment and how you used AI tools
-- what surprised you and what you would try next
-
-## Profile Ranking Results and Explanations
-
-Scores below use the current weights: +2 for an exact genre match, +1 for an
-case-insensitive mood match, and up to +1 for energy similarity. `G`, `M`, and
-`E` show the points from genre, mood, and energy respectively.
-
-### High-Energy Pop — pop / intense / target energy 0.93
-
-| Rank | Song | Score | Why it ranked |
-|---:|---|---:|---|
-| 1 | Gym Hero | 4.00 | G +2, M +1, E +1.00: matches both labels and target energy exactly. |
-| 2 | Sunrise City | 2.89 | G +2, M +0, E +0.89: matches pop; energy is 0.11 below target. |
-| 3 | Storm Runner | 1.98 | G +0, M +1, E +0.98: matches intense; energy is 0.02 away. |
-| 4 | Voltage Bloom | 0.97 | G +0, M +0, E +0.97: neither label matches; energy is 0.03 away. |
-| 5 | Velvet Groove | 0.85 | G +0, M +0, E +0.85: neither label matches; energy is 0.15 away. |
-
-### Chill Lofi — lofi / chill / target energy 0.40
-
-| Rank | Song | Score | Why it ranked |
-|---:|---|---:|---|
-| 1 | Midnight Coding | 3.98 | G +2, M +1, E +0.98: matches both labels; energy is 0.02 away. |
-| 2 | Library Rain | 3.95 | G +2, M +1, E +0.95: matches both labels; energy is 0.05 away. |
-| 3 | Focus Flow | 3.00 | G +2, M +0, E +1.00: matches lofi and has exact target energy. |
-| 4 | Spacewalk Thoughts | 1.88 | G +0, M +1, E +0.88: matches chill; energy is 0.12 away. |
-| 5 | Coffee Shop Stories | 0.97 | G +0, M +0, E +0.97: neither label matches; energy is 0.03 away. |
-
-### Deep Intense Rock — rock / intense / target energy 0.91
-
-| Rank | Song | Score | Why it ranked |
-|---:|---|---:|---|
-| 1 | Storm Runner | 4.00 | G +2, M +1, E +1.00: matches both labels and target energy exactly. |
-| 2 | Gym Hero | 1.98 | G +0, M +1, E +0.98: matches intense; energy is 0.02 away. |
-| 3 | Voltage Bloom | 0.95 | G +0, M +0, E +0.95: neither label matches; energy is 0.05 away. |
-| 4 | Sunrise City | 0.91 | G +0, M +0, E +0.91: neither label matches; energy is 0.09 away. |
-| 5 | Velvet Groove | 0.87 | G +0, M +0, E +0.87: neither label matches; energy is 0.13 away. |
-
-### Conflicting: Metal / Melancholic / High Energy — metal / melancholic / target energy 0.96
-
-| Rank | Song | Score | Why it ranked |
-|---:|---|---:|---|
-| 1 | Voltage Bloom | 3.00 | G +2, M +0, E +1.00: metal match and exact energy outweigh the missed mood. |
-| 2 | Blue Window | 1.35 | G +0, M +1, E +0.35: matches melancholic, but energy is 0.65 away. |
-| 3 | Gym Hero | 0.97 | G +0, M +0, E +0.97: neither label matches; energy is 0.03 away. |
-| 4 | Storm Runner | 0.95 | G +0, M +0, E +0.95: neither label matches; energy is 0.05 away. |
-| 5 | Sunrise City | 0.86 | G +0, M +0, E +0.86: neither label matches; energy is 0.14 away. |
-
-### Out-of-Range Energy Target — country / serene / target energy 2.00
-
-The recommender rejects this profile before ranking because 2.0 is outside the
-valid 0.0–1.0 energy scale. Previously all songs received zero energy points;
-validation now reports the bad input rather than returning misleading results.
-
-### Case-Insensitive Labels / Exact Energy — LoFi / CHILL / target energy 0.40
-
-| Rank | Song | Score | Why it ranked |
-|---:|---|---:|---|
-| 1 | Midnight Coding | 3.98 | G +2, M +1, E +0.98: case-insensitive matches on both labels; energy is 0.02 away. |
-| 2 | Library Rain | 3.95 | G +2, M +1, E +0.95: matches both labels; energy is 0.05 away. |
-| 3 | Focus Flow | 3.00 | G +2, M +0, E +1.00: matches lofi and has exact energy, but not chill. |
-| 4 | Spacewalk Thoughts | 1.88 | G +0, M +1, E +0.88: matches chill; energy is 0.12 away. |
-| 5 | Coffee Shop Stories | 0.97 | G +0, M +0, E +0.97: neither label matches; energy is 0.03 away. |
-
-Although Focus Flow has an exact energy match, songs matching both categorical
-preferences rank above it because genre and mood together contribute 3 points.
-
-### Advanced Feature Mix — funk / playful / target energy 0.78
-
-This profile also asks for popularity 58, the 2010s, `groovy` and `energetic`
-tags, English, and instrumentalness 0.10. All five optional preferences match
-Velvet Groove's catalog values, so it receives the maximum score of 9.00/9.
-This is an illustration of the scoring rules, not evidence that a listener
-would prefer that song.
+```
