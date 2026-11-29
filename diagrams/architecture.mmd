@@ -1,5 +1,37 @@
-flowchart LR
-    A[User Preferences & Profiles] --> B[Input Validation & Guardrails]
-    B --> C[Recommender & Ranking Engine]
-    C --> D[Evaluation & Explanation Layer]
-    D --> E[Ranked Songs & CLI / Test Output]
+flowchart TD
+    subgraph Inputs["Inputs & Catalog"]
+        CSV[("data/songs.csv\n18-Track Catalog + Metadata")]
+        Prefs["User Taste Profile\nCore + 5 Optional Preferences"]
+        CLIArgs["CLI Flags\ndefault vs. --eval\nweight_shift option"]
+    end
+
+    subgraph Entry["CLI & Orchestration (src/main.py)"]
+        Loader["load_songs()"]
+        Runner["Profile & Experiment Runner\nASCII Tables & score_ceiling()"]
+    end
+
+    subgraph Core["Scoring & Ranking (src/recommender.py)"]
+        Guard["Input Validation & Guardrails\nFinite energy in 0.0..1.0"]
+        Err["Raise ValueError\non Invalid Input"]
+        Scorer["score_song() / Recommender\nBase (max 4) + Optional (+1 each)\nor Weight Shift (2->1, 1->2)"]
+        Ranker["Sort Descending & Slice Top-k"]
+    end
+
+    subgraph Eval["Reliability Harness (src/evaluator.py)"]
+        Suite["run_evaluation_suite()\nStandard, Edge & Error Cases"]
+        Validator["validate_recommendation_output()\nCount, Order, Non-Negative, Reasons"]
+        Report["format_evaluation_report()\nPass/Fail Summary"]
+    end
+
+    CSV --> Loader --> Runner
+    Prefs --> Guard
+    CLIArgs --> Runner
+
+    Guard -->|Valid| Scorer
+    Guard -->|Invalid| Err --> Runner
+
+    Scorer --> Ranker --> Runner
+
+    CLIArgs -->|--eval| Suite
+    Runner -->|--eval| Suite
+    Suite --> Validator --> Report --> Runner
