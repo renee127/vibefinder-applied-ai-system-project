@@ -1,14 +1,18 @@
 """
 Command line runner for the Music Recommender Simulation.
 
-This file stress-tests the recommender with several taste profiles.
+This file stress-tests the recommender with several taste profiles
+and optionally runs the reliability evaluation suite.
 """
 
+import argparse
 from textwrap import wrap
 
 try:
+    from .evaluator import run_evaluation_suite
     from .recommender import load_songs, recommend_songs
 except ImportError:  # pragma: no cover - supports running as a script
+    from evaluator import run_evaluation_suite
     from recommender import load_songs, recommend_songs
 
 ADVANCED_PREFERENCE_KEYS = (
@@ -63,7 +67,21 @@ def score_ceiling(user_prefs: dict) -> int:
     )
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse CLI arguments for the recommender runner."""
+    parser = argparse.ArgumentParser(
+        description="VibeFinder Music Recommender Simulation CLI"
+    )
+    parser.add_argument(
+        "--eval",
+        action="store_true",
+        help="Run the reliability evaluation suite after profile demonstrations",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
     songs = load_songs("data/songs.csv")
     print(f"Loaded songs: {len(songs)}")
 
@@ -163,6 +181,12 @@ def main() -> None:
         experiment_recommendations,
         max_score=score_ceiling(experiment_profile),
     )
+
+    if args.eval:
+        print()
+        summary = run_evaluation_suite()
+        if summary is not None:
+            print(summary)
 
 
 if __name__ == "__main__":
