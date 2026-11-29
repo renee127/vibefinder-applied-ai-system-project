@@ -182,12 +182,10 @@ def main(argv: list[str] | None = None) -> None:
         max_score=score_ceiling(experiment_profile),
     )
 
-    if args.eval:
-        print()
-        summary = run_evaluation_suite()
-        if summary is not None:
-            print(summary)
-
+  if args.eval:
+    print()
+    eval_results = run_evaluation_suite(songs)
+    print(format_evaluation_report(eval_results)) 
 
 if __name__ == "__main__":
     main()
