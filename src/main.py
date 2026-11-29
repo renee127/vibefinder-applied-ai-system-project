@@ -9,10 +9,10 @@ import argparse
 from textwrap import wrap
 
 try:
-    from .evaluator import run_evaluation_suite
+    from .evaluator import format_evaluation_report, run_evaluation_suite
     from .recommender import load_songs, recommend_songs
 except ImportError:  # pragma: no cover - supports running as a script
-    from evaluator import run_evaluation_suite
+    from evaluator import format_evaluation_report, run_evaluation_suite
     from recommender import load_songs, recommend_songs
 
 ADVANCED_PREFERENCE_KEYS = (
@@ -182,10 +182,11 @@ def main(argv: list[str] | None = None) -> None:
         max_score=score_ceiling(experiment_profile),
     )
 
-  if args.eval:
-    print()
-    eval_results = run_evaluation_suite(songs)
-    print(format_evaluation_report(eval_results)) 
+    if args.eval:
+        print()
+        eval_results = run_evaluation_suite(songs)
+        print(format_evaluation_report(eval_results))
+
 
 if __name__ == "__main__":
     main()
