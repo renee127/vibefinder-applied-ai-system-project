@@ -2,95 +2,50 @@
 
 ## 1. Goal / Task
 
-VibeFinder ranks songs by how closely their labels and audio-style values match
-a user's preferences. It returns the top requested songs with short
-explanations.
+VibeFinder ranks songs by how closely their labels and audio-style values match a user's stated preferences, returning the top `k` recommendations along with itemized explanations and reliability/evaluation checks. Extended from the Project 3 music recommender simulation, it supports both core preference scoring and optional multi-attribute scoring, weight-shift experiments, and automated evaluation.
 
 ## 2. Data Used
 
-The catalog has 18 example songs. Each row has genre, mood, energy, tempo,
-valence, danceability, acousticness, popularity, release decade, mood tags,
-language, and instrumentalness, along with title and artist. The five advanced
-attributes and tags are synthetic classroom examples, not verified song
-metadata. The catalog is small and uneven: lofi appears three times, pop
-twice, and most other genres once. Many styles, songs, and listener
-perspectives are missing.
+The catalog (`data/songs.csv`) contains 18 example songs with core attributes (`genre`, `mood`, `energy`, audio-style features) and five extended attributes (`popularity`, `release_decade`, `mood_tags`, `language`, and `instrumentalness`), alongside `title` and `artist`. The five extended attributes and mood tags are synthetic classroom metadata rather than verified audio or streaming analytics. The dataset is small and uneven—`lofi` appears three times and `pop` twice, while most other genres appear once—so it lacks broader musical styles, songs, and real listener perspectives.
 
 ## 3. Algorithm Summary
 
-An exact genre match earns 2 points, an exact mood match earns 1 point, and
-energy similarity earns up to 1 point. Energy points decrease as a song's
-energy moves farther from the user's target. A user can also choose any of
-five optional preferences: popularity similarity, release-decade similarity,
-mood-tag overlap, an exact language match, and instrumentalness similarity.
-Each enabled preference adds up to 1 point. Genre, mood, tags, and language
-ignore capitalization and surrounding spaces. The recommender sorts by total
-score and returns the top K songs with the reasons for their scores.
+In the default scoring mode, an exact case-insensitive genre match (after trimming whitespace) earns `+2.0` points, an exact case-insensitive mood match earns `+1.0` point, and energy similarity earns up to `+1.0` point (`max(0.0, 1.0 - abs(song_energy - target_energy))`), for a baseline maximum of `4.0`. Users can also supply optional preferences for `popularity`, `release_decade`, `mood_tags`, `language`, and `instrumentalness`, each contributing up to `1.0` point (distance-based for popularity and instrumentalness, decade-distance decay for release decade, set overlap for mood tags, and case-insensitive exact match for language). Songs are sorted in descending order by score and sliced to the top `k` results with explanations.
 
 ## 4. Observed Behavior / Biases
 
-Genre is weighted more heavily than mood or energy, so a genre match can keep a
-song near the top even when its mood differs. For example, Gym Hero can rank
-well for a pop profile even when the user does not prefer its intense mood.
-Optional preferences can change rankings and profiles with more preferences
-can have a higher maximum score. Exact label matching may miss songs with
-related styles. The small synthetic catalog cannot establish real listener
-preferences. Energy and instrumentalness must be between 0 and 1; invalid
-values are rejected.
+* Genre weight (`2.0` by default) outweighs mood (`1.0`) and energy (`1.0`), so a matching genre can keep a track near the top even when mood or energy differs
+* Enabling optional preferences increases the maximum possible score above `4.0` (for example, matching all five optional attributes alongside core preferences can reach `9.00/9`), meaning profiles with more optional fields can score higher than baseline profiles
+* Exact label matching after normalization can miss closely related genres or moods because there is no partial credit for near matches
+* Input guardrails reject out-of-range or non-finite values (such as `target_energy` outside `[0.0, 1.0]`) with a `ValueError` rather than silently zeroing scores
+* The small, synthetic catalog cannot establish real-world listener preferences or fairness across diverse listeners
 
 ## 5. Evaluation Process
 
-I ran High-Energy Pop, Chill Lofi, Deep Intense Rock, conflicting, and
-case-insensitive label profiles, as well as a profile using all five advanced
-preferences. The advanced profile ranked Velvet Groove first because all of
-its selected values matched the song's synthetic metadata. I also compared
-default weights with an experiment that halves genre weight and doubles energy
-weight. Storm Runner moved above Sunrise City in that experiment because its
-mood matched and its energy was closer. Boundary, invalid-input, ranking,
-loader, and API-consistency tests passed in the test suite. These checks show
-that the logic behaves as designed; they do not prove that listeners would
-like the results.
-
-Comparing two different profiles shows how the preferences change the list.
-High-Energy Pop ranks Gym Hero first (4.00/4), matching pop, intense mood, and
-high energy. Chill Lofi ranks Midnight Coding first (3.98/4), matching lofi
-and chill with energy close to its lower target; Library Rain is a close
-second (3.95/4). Gym Hero does not make the Chill Lofi top five, while the
-high-energy songs do not lead that profile. This difference follows from each
-profile's genre, mood, and energy preferences, though it does not prove that
-real listeners would choose those songs.
+* **Profile & boundary checks**: Evaluated standard and edge profiles including High-Energy Pop (`Gym Hero`, `4.00/4`), Chill Lofi (`Midnight Coding`, `3.98/4`, followed closely by `Library Rain` at `3.95/4`), conflicting and case-insensitive profiles, `k=0`, and out-of-range energy inputs (`target_energy=2.0` rejected with `ValueError`)
+* **Advanced feature profile**: Tested a multi-attribute profile (`funk` / `playful` / target energy `0.78` plus `popularity=58`, `release_decade=2010s`, `groovy` and `energetic` tags, `English`, and `instrumentalness=0.10`), where `Velvet Groove` ranked first at `9.00/9` because its synthetic attributes matched all selected criteria
+* **Weight-shift sensitivity experiment**: Compared default weights against `weight_shift=True` (halving genre weight from `2.0` to `1.0` and doubling energy weight from `1.0` to `2.0`, keeping mood at `1.0`), observing that `Gym Hero` stayed first while `Storm Runner` moved ahead of `Sunrise City` due to closer energy proximity
+* **Automated tests**: Ran `pytest` across 46 tests covering boundary values, invalid inputs, tie ordering, `k=0`, advanced attributes, weight shifts, CSV loading, and consistency between class and functional APIs; all passed, confirming intended logic behavior rather than real-world listener satisfaction
 
 ## 6. Intended Use and Non-Intended Use
 
-This project is intended for classroom learning and small demonstrations of
-content-based recommendations and scoring tradeoffs. It is not intended for
-production recommendations or to predict a real person's enjoyment. It has no
-listening history, user ratings, or evidence that its labels describe songs
-accurately.
+This system is intended for educational demonstrations, experimentation with content-based scoring weights, guardrail validation, and lightweight evaluation harnesses. It is not intended for production music recommendation or predicting individual listener enjoyment, as it has no listening history, user ratings, collaborative filtering, or verified real-world metadata.
 
-## 7. Ideas for Improvement
+## 7. Limitations and Risks
 
-- Add listener ratings or feedback to evaluate recommendation quality.
-- Give partial credit to related genres and moods, and let users adjust
-  feature weights.
-- Replace synthetic metadata with verified data and expand and balance the
-  catalog.
+* **Synthetic & small data**: The 18-track catalog and synthetic extended attributes limit generalizability and cannot model real streaming behavior
+* **Rigid matching & score scale shifts**: Exact string matching can overlook adjacent genres/moods, and adding optional preferences can raise score ceilings relative to baseline profiles
+* **Code maintainability & float comparisons**: Repeated validation/scoring blocks across optional features and duplicated weight/ceiling assumptions across modules increase maintenance risk, while exact floating-point comparisons in tests can be brittle compared to approximate checks
 
-## 8. Personal Reflection
+## 8. Ideas for Improvement
 
-My biggest learning moment was seeing that changing the weights changed the
-ranking: genre and mood preferences can outweigh a song's energy match, and
-small scoring choices affect what looks like a good recommendation. AI helped
-me draft scoring logic, tests, and explanations, but I needed to check the
-suggestions against the actual data and run the code because plausible-looking
-logic can still produce unexpected results. I was surprised that a simple
-combination of a few labels and numbers can feel like a personal
-recommendation, even though it does not know what a listener actually enjoys.
-Next, I would gather listener ratings, test whether the rankings match those
-ratings, and explore partial credit for related genres and moods.
+* Collect real listener ratings or feedback to evaluate recommendation alignment beyond rule checks
+* Add partial credit for related genres and moods, and allow configurable weights from a single source of truth
+* Replace synthetic metadata with verified data, expand and balance the catalog, and consolidate shared validation and scoring helpers
 
-**TODO — Add your own details or revise the draft above:**
-- What was your biggest learning moment while building and testing this project?
-- How did AI tools help, and what did you need to verify yourself?
-- What surprised you about a simple algorithm producing recommendations?
-- What would you try next if you continued the project?
+## 9. Reflection on AI Collaboration and System Design
+
+* **How AI was used**: AI tools were used to help brainstorm feature extensions, draft scoring and evaluation helpers, refine tests, and structure documentation while keeping project structure, requirements, and verification under manual control
+* **Suggestion accepted**: I accepted the `weight_shift` sensitivity experiment (`genre_weight=1.0`, `energy_weight=2.0`, `mood=1.0`) and structured evaluation cases to test ranking shifts and guardrails without changing default behavior
+* **Suggestion revised / rejected**: I revised mismatched argument ordering and `(song, score, reasons)` tuple handling when wiring evaluation checks to `recommend_songs`, and adjusted single-feature tests to compare against the 4-point baseline rather than trusting unverified assumptions
+* **Learning & next steps**: Changing weights showed how small scoring choices reshape rankings—making a simple label-and-number rule feel like a tailored pick even without knowing real listener taste—so verifying code against real data and tests is essential before moving on to listener feedback and cleaner modular helpers
