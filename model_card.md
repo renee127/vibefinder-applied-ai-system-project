@@ -25,7 +25,7 @@ In the default scoring mode, an exact case-insensitive genre match (after trimmi
 * **Profile & boundary checks**: Evaluated standard and edge profiles including High-Energy Pop (`Gym Hero`, `4.00/4`), Chill Lofi (`Midnight Coding`, `3.98/4`, followed closely by `Library Rain` at `3.95/4`), conflicting and case-insensitive profiles, `k=0`, and out-of-range energy inputs (`target_energy=2.0` rejected with `ValueError`)
 * **Advanced feature profile**: Tested a multi-attribute profile (`funk` / `playful` / target energy `0.78` plus `popularity=58`, `release_decade=2010s`, `groovy` and `energetic` tags, `English`, and `instrumentalness=0.10`), where `Velvet Groove` ranked first at `9.00/9` because its synthetic attributes matched all selected criteria
 * **Weight-shift sensitivity experiment**: Compared default weights against `weight_shift=True` (halving genre weight from `2.0` to `1.0` and doubling energy weight from `1.0` to `2.0`, keeping mood at `1.0`), observing that `Gym Hero` stayed first while `Storm Runner` moved ahead of `Sunrise City` due to closer energy proximity
-* **Automated tests**: Ran `pytest` across 46 tests covering boundary values, invalid inputs, tie ordering, `k=0`, advanced attributes, weight shifts, CSV loading, and consistency between class and functional APIs; all passed, confirming intended logic behavior rather than real-world listener satisfaction
+* **Automated tests**: Ran `pytest` across 51 tests covering boundary values, invalid inputs, tie ordering, `k=0`, advanced attributes, weight shifts, CSV loading, and consistency between class and functional APIs; all passed, confirming intended logic behavior rather than real-world listener satisfaction
 
 ## 6. Intended Use and Non-Intended Use
 
