@@ -24,6 +24,19 @@ ADVANCED_PREFERENCE_KEYS = (
 )
 
 
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse command-line arguments."""
+    parser = argparse.ArgumentParser(
+        description="VibeFinder Music Recommender CLI"
+    )
+    parser.add_argument(
+        "--eval",
+        action="store_true",
+        help="Run the reliability evaluation suite and print a pass/fail summary.",
+    )
+    return parser.parse_args(argv)
+
+
 def print_recommendation_table(
     recommendations: list[tuple[dict, float, str]],
     max_score: int = 4,
@@ -65,19 +78,6 @@ def score_ceiling(user_prefs: dict) -> int:
         user_prefs.get(key) is not None
         for key in ADVANCED_PREFERENCE_KEYS
     )
-
-
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse CLI arguments for the recommender runner."""
-    parser = argparse.ArgumentParser(
-        description="VibeFinder Music Recommender Simulation CLI"
-    )
-    parser.add_argument(
-        "--eval",
-        action="store_true",
-        help="Run the reliability evaluation suite after profile demonstrations",
-    )
-    return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
